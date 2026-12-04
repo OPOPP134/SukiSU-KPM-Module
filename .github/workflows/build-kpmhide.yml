@@ -1,0 +1,33 @@
+name: build-kpmhide
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: kpm_hide ${{ matrix.kmi }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        kmi:
+          - android12-5.10
+          - android15-6.6
+    container:
+      image: ghcr.io/ylarod/ddk-min:${{ matrix.kmi }}-20260828
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          KDIR=/opt/ddk/kdir/${{ matrix.kmi }}
+          cd kpm_hide
+          make -C "$KDIR" M="$(pwd)" modules 2>&1 | tail -40
+          ls -la ./*.ko
+          echo "=== vermagic ==="
+          modinfo kpm_hide.ko 2>/dev/null | grep -E 'vermagic|name' || strings kpm_hide.ko | grep -m1 vermagic
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: kpmhide-${{ matrix.kmi }}
+          path: kpm_hide/
+          if-no-files-found: error
