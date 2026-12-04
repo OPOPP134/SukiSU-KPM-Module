@@ -19,8 +19,7 @@ static int pre_handler(struct kprobe *p, struct pt_regs *regs)
                 n, (void *)regs->regs[0], (void *)regs->regs[1],
                 current->pid);
 
-    /* 前 3 次：dump drm_plane_state 前 128 字节，用于定位 fb 字段偏移
-     * state 是刚传入的有效内核指针，只读不写 */
+    /* 第 1 次：dump state，并顺着 fb 往下挖 */
     if (n <= 3) {
         u64 *q = (u64 *)regs->regs[1];
         int i;
@@ -28,6 +27,19 @@ static int pre_handler(struct kprobe *p, struct pt_regs *regs)
             pr_info("sde_probe: STATE[%d] dump:", n);
             for (i = 0; i < 16; i++)
                 pr_info("  +%02x = %016llx", i * 8, (unsigned long long)q[i]);
+        }
+    }
+
+    /* 第 1 次另外 dump framebuffer：state->fb 在 +0x10 */
+    if (n == 1) {
+        u64 *q = (u64 *)regs->regs[1];
+        u64 fb = q ? q[2] : 0;
+        pr_info("sde_probe: FB = %px", (void *)fb);
+        if (fb) {
+            u64 *f = (u64 *)fb;
+            int j;
+            for (j = 0; j < 20; j++)
+                pr_info("  FB+%02x = %016llx", j * 8, (unsigned long long)f[j]);
         }
     }
     return 0;
