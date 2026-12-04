@@ -1,0 +1,36 @@
+name: build-minmod
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: minmod ${{ matrix.kmi }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        kmi:
+          - android12-5.10
+          - android15-6.6
+    container:
+      image: ghcr.io/ylarod/ddk-min:${{ matrix.kmi }}-20260828
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build minmod
+        run: |
+          KDIR=/opt/ddk/kdir/${{ matrix.kmi }}
+          echo "KDIR=$KDIR"
+          cd minmod
+          make -C "$KDIR" M="$(pwd)" modules
+          ls -la ./*.ko
+          echo "=== vermagic ==="
+          modinfo minmod.ko 2>/dev/null | grep -E 'vermagic|name' || strings minmod.ko | grep -m1 vermagic
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: minmod-${{ matrix.kmi }}
+          path: minmod/
+          if-no-files-found: error
