@@ -54,17 +54,25 @@ struct probe_data {
     bool hide;
 };
 
-/* entry：取路径参数（syscall 的 filename 在 regs->regs[1]） */
+/* entry：取路径参数
+ * 关键：__arm64_sys_xxx(const struct pt_regs *regs) 的第一个参数是 pt_regs 指针，
+ * 它本身在 kprobe 的 regs->regs[0] 里；真正的 syscall 参数在它指向的结构里。
+ */
 static int hide_entry(struct kretprobe_instance *ri, struct pt_regs *regs)
 {
     struct probe_data *d = (struct probe_data *)ri->data;
+    struct pt_regs *uregs;
     const char __user *fn;
     char buf[MAX_PATH];
     long n;
 
     d->hide = false;
 
-    fn = (const char __user *)regs->regs[1];
+    uregs = (struct pt_regs *)regs->regs[0];
+    if (!uregs)
+        return 0;
+
+    fn = (const char __user *)uregs->regs[1];
     if (!fn)
         return 0;
 
@@ -74,7 +82,6 @@ static int hide_entry(struct kretprobe_instance *ri, struct pt_regs *regs)
     buf[sizeof(buf) - 1] = 0;
 
     if (path_is_hidden(buf)) {
-        /* 用 euid 判断：root shell 放行，普通 App 拦截 */
         bool is_root = (current_euid().val == 0);
         d->hide = !is_root;
         atomic_inc(&hit_count);
