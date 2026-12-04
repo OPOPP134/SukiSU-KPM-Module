@@ -40,13 +40,22 @@ static atomic_t hit_count = ATOMIC_INIT(0);
 static bool path_is_hidden(const char *p)
 {
     int i;
+    size_t len;
     if (!p || !p[0])
         return false;
+
     for (i = 0; hide_paths[i]; i++) {
         size_t l = strlen(hide_paths[i]);
         if (!strncmp(p, hide_paths[i], l))
             return true;
     }
+
+    /* /proc/.../maps：阻止 App 读取内存映射，堵掉「maps 里找注入模块」这条路
+     * 只做字符串判断，不碰任何内核结构体（跨版本安全） */
+    len = strlen(p);
+    if (len >= 5 && !strcmp(p + len - 5, "/maps") && strstr(p, "/proc/"))
+        return true;
+
     return false;
 }
 
