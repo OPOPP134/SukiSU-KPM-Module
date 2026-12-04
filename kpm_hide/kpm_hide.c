@@ -49,9 +49,11 @@ static bool path_is_hidden(const char *p)
             return true;
     }
 
-    /* 【禁用】不要拦 /proc/*/maps！
-     * 实测：拦了会让 com.miui.home（桌面）和加固壳读不到 maps → SIGABRT → 开机卡死
-     * 这里保留代码但不启用，如需启用请自行评估风险 */
+    /* DISABLED: do NOT intercept proc maps.
+     * Tested: intercepting it makes com.miui.home (launcher) and hardened
+     * (packed) apps fail to read their own maps, leading to SIGABRT and a
+     * boot loop. Code kept here but turned off on purpose.
+     */
 #if 0
     {
         size_t len = strlen(p);
