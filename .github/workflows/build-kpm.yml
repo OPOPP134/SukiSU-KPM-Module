@@ -30,7 +30,7 @@ jobs:
     - name: Build kernelsu.ko with KPM enabled
       run: |
         KMI=${{ matrix.kmi }}
-        WS=${{ github.workspace }}
+        WS=$(pwd)
         git config --global --add safe.directory "$WS"
         cd kernel
         SRC=/opt/ddk/src/$KMI
@@ -95,5 +95,5 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: kernelsu-kpm-${{ matrix.kmi }}
-        path: ${{ github.workspace }}/out/
+        path: out/
         if-no-files-found: error
