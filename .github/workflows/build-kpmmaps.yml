@@ -1,0 +1,32 @@
+name: build-kpmmaps
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: kpm_maps ${{ matrix.kmi }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        kmi:
+          - android12-5.10
+          - android15-6.6
+    container:
+      image: ghcr.io/ylarod/ddk-min:${{ matrix.kmi }}-20260828
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          KDIR=/opt/ddk/kdir/${{ matrix.kmi }}
+          cd kpm_maps
+          make -C "$KDIR" M="$(pwd)" modules 2>&1 | tail -30
+          ls -la ./*.ko
+          modinfo kpm_maps.ko 2>/dev/null | grep -E 'vermagic' || true
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: kpmmaps-${{ matrix.kmi }}
+          path: kpm_maps/
+          if-no-files-found: error
