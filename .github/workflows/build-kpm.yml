@@ -87,4 +87,5 @@ jobs:
       uses: actions/upload-artifact@v7
       with:
         name: kernelsu-kpm-${{ matrix.kmi }}
-        path: out/${{ matrix.kmi }}_kernelsu_kpm.ko
+        path: ./out/
+        if-no-files-found: error
