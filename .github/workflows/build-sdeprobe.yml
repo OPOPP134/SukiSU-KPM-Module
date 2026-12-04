@@ -1,0 +1,31 @@
+name: build-sdeprobe
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: sde_probe ${{ matrix.kmi }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        kmi:
+          - android12-5.10
+          - android15-6.6
+    container:
+      image: ghcr.io/ylarod/ddk-min:${{ matrix.kmi }}-20260828
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          KDIR=/opt/ddk/kdir/${{ matrix.kmi }}
+          cd sde_probe
+          make -C "$KDIR" M="$(pwd)" modules 2>&1 | tail -30
+          ls -la ./*.ko
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: sdeprobe-${{ matrix.kmi }}
+          path: sde_probe/
+          if-no-files-found: error
