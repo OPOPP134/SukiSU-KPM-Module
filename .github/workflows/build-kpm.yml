@@ -83,9 +83,17 @@ jobs:
         cp kernelsu.ko "$OUT_DIR/${KMI}_kernelsu_kpm.ko"
         ls -la "$OUT_DIR"
 
+    - name: Diagnose out path
+      run: |
+        echo "github.workspace = ${{ github.workspace }}"
+        echo "pwd = $(pwd)"
+        ls -la "$(pwd)/out/" || true
+        ls -la "${{ github.workspace }}/out/" || true
+        find /__w /github -maxdepth 6 -name '*_kernelsu_kpm.ko' 2>/dev/null | head -5
+
     - name: Upload artifact
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@v4
       with:
         name: kernelsu-kpm-${{ matrix.kmi }}
-        path: ./out/
+        path: ${{ github.workspace }}/out/
         if-no-files-found: error
