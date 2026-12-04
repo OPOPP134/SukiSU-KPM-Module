@@ -40,7 +40,6 @@ static atomic_t hit_count = ATOMIC_INIT(0);
 static bool path_is_hidden(const char *p)
 {
     int i;
-    size_t len;
     if (!p || !p[0])
         return false;
 
@@ -50,11 +49,16 @@ static bool path_is_hidden(const char *p)
             return true;
     }
 
-    /* /proc/.../maps：阻止 App 读取内存映射，堵掉「maps 里找注入模块」这条路
-     * 只做字符串判断，不碰任何内核结构体（跨版本安全） */
-    len = strlen(p);
-    if (len >= 5 && !strcmp(p + len - 5, "/maps") && strstr(p, "/proc/"))
-        return true;
+    /* 【禁用】不要拦 /proc/*/maps！
+     * 实测：拦了会让 com.miui.home（桌面）和加固壳读不到 maps → SIGABRT → 开机卡死
+     * 这里保留代码但不启用，如需启用请自行评估风险 */
+#if 0
+    {
+        size_t len = strlen(p);
+        if (len >= 5 && !strcmp(p + len - 5, "/maps") && strstr(p, "/proc/"))
+            return true;
+    }
+#endif
 
     return false;
 }
