@@ -7,6 +7,9 @@
 
 #include <linux/module.h>
 #include <linux/kernel.h>
+#include <linux/version.h>
+#include <linux/errno.h>
+#include <linux/atomic.h>
 #include <linux/kprobes.h>
 #include <linux/uaccess.h>
 #include <linux/string.h>
