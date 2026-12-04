@@ -64,10 +64,6 @@ static int hide_entry(struct kretprobe_instance *ri, struct pt_regs *regs)
 
     d->hide = false;
 
-    /* root 进程不受影响（避免把 shell 自己也挡住） */
-    if (current_uid().val == 0)
-        return 0;
-
     fn = (const char __user *)regs->regs[1];
     if (!fn)
         return 0;
@@ -78,9 +74,12 @@ static int hide_entry(struct kretprobe_instance *ri, struct pt_regs *regs)
     buf[sizeof(buf) - 1] = 0;
 
     if (path_is_hidden(buf)) {
-        d->hide = true;
+        /* 用 euid 判断：root shell 放行，普通 App 拦截 */
+        bool is_root = (current_euid().val == 0);
+        d->hide = !is_root;
         atomic_inc(&hit_count);
-        pr_info("kpm_hide: hide %s (uid=%u)\n", buf, current_uid().val);
+        pr_info("kpm_hide: MATCH %s uid=%u euid=%u root=%d hide=%d\n",
+                buf, current_uid().val, current_euid().val, is_root, d->hide);
     }
     return 0;
 }
