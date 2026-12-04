@@ -40,7 +40,6 @@ static const char *bad_words[] = {
 };
 
 static atomic_t masked_lines = ATOMIC_INIT(0);
-static atomic_t scans = ATOMIC_INIT(0);
 
 /* 判断一行是否含敏感词 */
 static bool line_is_bad(const char *s, size_t len)
